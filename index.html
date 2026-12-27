@@ -29,6 +29,19 @@ dialog p{color:#ced6dc}dialog button{margin:4px 0}
 .hide header,.hide footer{visibility:hidden}.hide #quiet{display:block}
 @media(max-width:650px){header{align-items:flex-start}small{font-size:10px;letter-spacing:.09em}button{font-size:13px;padding:12px}#slots i{width:24px}#start{padding-inline:14px}#hint{font-size:13px;max-width:65vw}#bar{margin-top:15px}#counter{font-size:12px}nav{gap:4px}}
 @media(max-height:550px){main{min-height:320px;padding-block:10px}#bar{margin-top:6px;padding-top:6px}h1{font-size:30px;margin-bottom:0}#phase{font-size:24px}#hint{display:none}}
+dialog{padding:0 20px 20px;width:min(490px,96vw);max-height:90dvh;overscroll-behavior:contain}
+#top{position:sticky;top:0;background:#10151d;padding:18px 0 8px;z-index:2}
+#tabs{margin-top:16px;gap:3px}#tabs button{padding:10px 6px;font-size:13px;flex:auto}
+label,.control{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 0}
+.control>*:first-child{width:103px;text-align:left}
+input{flex:1;min-width:40px;width:40%;accent-color:#91decf;height:30px}
+output{font:13px monospace;color:#adddd9;width:38px;text-align:right}
+select{max-width:60%;padding:9px;color:inherit;background:#18242e;border:1px solid #ffffff36;border-radius:10px;font-size:16px}
+hr{border:0;border-bottom:1px solid #ffffff30}
+meter{width:100%;height:18px}
+.activeSensor #quiet:before,.activeSensor #options:before{content:'● ';color:#97f4ca}
+.activeSensor #quiet{opacity:.9}
+@media(max-width:370px){dialog{padding-inline:11px}#tabs button{font-size:12px}#bar button{padding-inline:8px}}
 </style>
 <main>
 <canvas aria-label="Klangkörper. Durch Antippen einen Impuls setzen."></canvas>
@@ -42,15 +55,37 @@ dialog p{color:#ced6dc}dialog button{margin:4px 0}
 </footer>
 <button id="quiet">Menü</button>
 </main>
-<dialog id="panel"><button id="close">Schließen</button><h2>Atelier</h2>
-<p>Vier Plätze halten je eine Stimme oder eine ganze Gruppe. Wenn zwei Körper gemeinsam pulsieren, teilen sie einen Platz. Ein neues Motiv kann eintreten.</p>
-<p>Tippe auf einen Körper, um seinen Rhythmus zu stören. Wiederholte Impulse können eine Gruppe sprengen. In Ruhe sucht das Ensemble selbst nach Variationen.</p>
-<button id="mute">Ton aus</button> <button id="mic">Mikrofon aus</button> <button id="cam">Kamera aus</button>
-<p id="status">Optional wirken Geräusche und Bewegung als Impulse. Bild und Ton bleiben flüchtig auf diesem Gerät.</p>
+<dialog id="panel"><div id="top"><button id="close">Schließen</button><h2>Atelier</h2>
+<nav id="tabs"><button data-page="sound">Klang</button><button data-page="input">Sinne</button><button data-page="mem">Archiv</button><button data-page="help">Anleitung</button></nav></div>
+<section id="sound">
+<p>Tippe auf einen Namen zum Vorhören. Mit den Reglern mischst du die Stimmen.</p>
+<label>Klangbild <select id="style"><option>Kammermusik</option><option>Nachtglas</option><option>Elektronisch</option><option>Eigene Mischung</option></select></label>
+<div id="mix"></div>
+<hr><div id="levels"></div><button id="mute">Ton aus</button>
+</section>
+<section id="input" hidden>
+<p id="status" role="status">Die Sensoren arbeiten lokal. Pause schaltet beide ab. Es werden keine Aufnahmen gespeichert.</p>
+<div id="sensors"></div>
+</section>
+<section id="mem" hidden>
 <h3>Gedächtnis</h3><div id="history"></div>
-<p>Paare, die eine rhythmische Veränderung überstehen, können später wiederkehren. Tippe auf eine Erinnerung, um sie einzuspielen.</p>
+<p>Ein Eintrag nennt die beiden Stimmen und ihren Pulsabstand. Tippe ihn an, um die Bindung in einem neuen Durchlauf zu hören.</p>
 <button id="again">Neuer Durchlauf</button>
+</section>
+<section id="help" hidden>
+<h3>Eine Minute zuhören</h3>
+<p>Schließe das Atelier und drücke Starten. Jedes Möbiusband pulsiert mit seiner Stimme. Die vier Balken zeigen, was die Installation gerade als Einheit behandelt.</p>
+<p>Nach etwa sieben Sekunden teilen sich zwei Stimmen einen Puls. Ihr Balken trägt zwei Farben. Der freie Platz erlaubt eine weitere Stimme. Bleibt ein Paar über zwei Tempoänderungen stabil, speichert der Browser es im Archiv. Bis zu acht Paare bleiben auf diesem Gerät.</p>
+<h3>Eine Bindung lösen</h3>
+<p>Tippe zweimal rasch auf ein Paar oder drücke zweimal Impuls. Zerbricht die Bindung bei voller Aufmerksamkeit, muss eine Gruppe weichen. Auch ohne Eingriff gerät das Ensemble an seine Grenze.</p>
+<h3>Den Raum einbeziehen</h3>
+<p>Öffne Sinne und aktiviere einen Sensor. Erlaube den Zugriff im Browser. Klatsche oder bewege eine Hand vor der Kamera. Beobachte den Balken und regle die Empfindlichkeit so, dass er bei deiner Geste über die Mitte steigt. Stärke bestimmt die Wirkung.</p>
+<p>Impuls stört eine Bindung beim Überschreiten der Mitte. Faltung verändert die Bänder laufend, Tonhöhe verschiebt neu gespielte Töne. Kopfhörer helfen, wenn das Mikrofon auf die eigenen Klänge reagiert. Für Sensoren nutze HTTPS.</p>
+<h3>Nur das Werk</h3>
+<p>Mit ⛶ blendest du die Bedienung aus. Menü bringt sie zurück. Ein kleiner Punkt zeigt aktive Sensoren. Schließen lässt die Sensoren weiterlaufen. Pause beendet sie.</p>
+</section>
 </dialog>
 <script src="glass.js"></script>
 <script src="app.js"></script>
 </html>
+

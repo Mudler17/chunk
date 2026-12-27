@@ -1,0 +1,11 @@
+# Eigenzeit I — Resonanzkörper
+
+Interaktive Browserstudie zu Aufmerksamkeit, Synästhesie und Gedächtnis. In Coolify den Build Pack Dockerfile wählen, Port 80, Domain mit HTTPS. Lokal mit `python3 -m http.server 8000` starten und http://localhost:8000 öffnen.
+
+Drücke Starten und höre etwa eine Minute ohne Eingriff zu. Vier Balken zeigen die belegten Plätze. Nach sieben Sekunden koppeln sich zwei Stimmen. Ihr zweifarbiger Balken steht für einen Chunk. Durch zweimaliges Tippen auf ein Paar lässt sich die Bindung stören. Bei Überlastung verschwindet eine weitere Gruppe. Die verbleibenden Stimmen bilden neue Kombinationen.
+
+Die App variiert das Tempo eines Paars zweimal. Beim sechsten Puls speichert sie stabile Paare mit ihrem Zeitabstand im lokalen Browserspeicher (bis zu acht). Im Atelier lassen sie sich erneut spielen. Ein neuer Durchlauf behält das Gedächtnis. Die vier Plätze und Schwellenwerte sind künstlerische Regeln.
+
+Die Stimmen entstehen aus einem KI-generierten Glasanschlag, den die App in unterschiedlicher Geschwindigkeit und Stereoposition abspielt. Kamera und Mikrofon sind optional. Helligkeitsänderungen zwischen Bildern und Pegelsprünge lösen Impulse aus. Keine Übertragung oder Aufzeichnung. Pause beendet die aktiven Sensoren.
+
+Der Pilot arbeitet lokal. Er enthält keine serverseitige Nachbearbeitung und keine geräteübergreifende Speicherung.

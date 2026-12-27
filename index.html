@@ -80,7 +80,8 @@ button{touch-action:manipulation}
 <p>Tippe auf einen Namen zum Vorhören. Mit den Reglern mischst du die Stimmen.</p>
 <label>Klangbild <select id="style"><option>Kammermusik</option><option>Nachtglas</option><option>Elektronisch</option><option>Eigene Mischung</option></select></label>
 <div id="mix"></div>
-<hr><div id="levels"></div><button id="mute">Ton einschalten</button>
+<hr><label>Bewegung<select id="world"><option value="-1">Automatisch</option><option value="0">Schweben</option><option value="1">Umlauf</option><option value="2">Verflechtung</option><option value="3">Blüte</option><option value="4">Strömung</option></select></label>
+<p>Aktuell · <span id="movement">Schweben</span></p><div id="levels"></div><button id="mute">Ton einschalten</button>
 </section>
 <section id="input">
 <p id="status" role="status">Die Sensoren arbeiten lokal. Pause schaltet beide ab. Es werden keine Aufnahmen gespeichert.</p>
@@ -99,12 +100,14 @@ button{touch-action:manipulation}
 <p>Tippe zweimal rasch auf ein Paar oder drücke zweimal Impuls. Zerbricht die Bindung bei voller Aufmerksamkeit, muss eine Gruppe weichen. Auch ohne Eingriff gerät das Ensemble an seine Grenze.</p>
 <h3>Den Raum einbeziehen</h3>
 <p>Öffne Sinne und aktiviere einen Sensor. Erlaube den Zugriff im Browser. Klatsche oder bewege eine Hand vor der Kamera. Beobachte den Balken und regle die Empfindlichkeit so, dass er bei deiner Geste über die Mitte steigt. Stärke bestimmt die Wirkung.</p>
+<p>Im Zusammenspiel verändern beide Sensoren die Faltung, die Farbe und die Klangschichten. Ein kräftiger Ausschlag spielt sofort eine Stimme an. Wähle Farbwechsel oder Klangschichten, um die Wirkung einzeln zu hören oder zu sehen.</p>
+<p>Im Bereich Klang kannst du eine Bewegung festhalten. Überlagerung mischt zusätzliche Stimmen ein. Wandel regelt die Farbverschiebung und hält bei null den automatischen Wechsel an.</p>
 <p>Impuls stört eine Bindung beim Überschreiten der Mitte. Faltung verändert die Bänder laufend, Tonhöhe verschiebt neu gespielte Töne. Kopfhörer helfen, wenn das Mikrofon auf die eigenen Klänge reagiert. Für Sensoren nutze HTTPS.</p>
 <h3>Nur das Werk</h3>
 <p>Mit ⛶ blendest du die Bedienung aus. Menü bringt sie zurück. Die Statuszeile zeigt Ton, Mikrofon und Kamera. Grün bedeutet aktiv. Schließen lässt die Sensoren weiterlaufen. Pause beendet sie.</p>
 </section>
 </dialog>
 <script src="glass.js?v=3"></script>
-<script src="app.js?v=3"></script>
+<script src="app.js?v=4"></script>
 </html>
 

@@ -45,10 +45,10 @@ meter{width:100%;height:18px}
 
 .indicators{display:flex;justify-content:center;gap:6px;pointer-events:none;font-size:12px;line-height:1.45}
 main>.indicators{position:absolute;top:calc(102px + env(safe-area-inset-top));left:0;right:0}
-.indicators span{white-space:nowrap;color:#c1cad5;background:#0a1019e8;border:1px solid #354050;border-radius:20px;padding:5px 9px}
-.indicators span.on{color:#a1f2de;border-color:#528578;background:#102622ec}
-.indicators span.on:before{content:'● ';font-size:10px}
-.indicators span.wait{color:#ffc585}
+.indicators button{white-space:nowrap;color:#c1cad5;background:#0a1019e8;border:1px solid #354050;border-radius:20px;padding:5px 9px}
+.indicators button.on{color:#a1f2de;border-color:#528578;background:#102622ec}
+.indicators button.on:before{content:'● ';font-size:10px}
+.indicators button.wait{color:#ffc585}
 #top .indicators{clear:both;padding-top:8px}
 #panel{height:min(740px,94dvh);max-height:94dvh;overflow-y:auto}
 #panel section{display:none}
@@ -59,17 +59,22 @@ button{touch-action:manipulation}
 #quiet{opacity:.9;top:calc(8px + env(safe-area-inset-top))}
 .hide>.indicators{top:calc(62px + env(safe-area-inset-top))}
 @media(min-width:850px){main>.indicators,.hide>.indicators{top:calc(38px + env(safe-area-inset-top));left:30%;right:30%}}
-@media(max-width:370px){.indicators{gap:3px;font-size:11px}.indicators span{padding:5px}main header nav button{padding:10px}#tabs label{font-size:13px}}
+@media(max-width:370px){.indicators{gap:3px;font-size:11px}.indicators button{padding:5px}main header nav button{padding:10px}#tabs label{font-size:13px}}
 @media(max-height:550px){#top{padding:4px 0}#top h2{display:none}#top .indicators{clear:none;padding-block:9px;justify-content:flex-start}#tabs{clear:both;margin:0}main>.indicators{top:64px}}
 #to-sound:checked~#sound{display:block}#to-sound:checked~#top [for=to-sound]{color:#a1f2de;background:#18312e;border-color:#a1f2de}#to-sound:focus-visible~#top [for=to-sound]{outline:2px solid white}#to-input:checked~#input{display:block}#to-input:checked~#top [for=to-input]{color:#a1f2de;background:#18312e;border-color:#a1f2de}#to-input:focus-visible~#top [for=to-input]{outline:2px solid white}#to-mem:checked~#mem{display:block}#to-mem:checked~#top [for=to-mem]{color:#a1f2de;background:#18312e;border-color:#a1f2de}#to-mem:focus-visible~#top [for=to-mem]{outline:2px solid white}#to-help:checked~#help{display:block}#to-help:checked~#top [for=to-help]{color:#a1f2de;background:#18312e;border-color:#a1f2de}#to-help:focus-visible~#top [for=to-help]{outline:2px solid white}
+.indicators button{pointer-events:auto;min-height:36px;font-size:12px}
+#eye{display:none;position:absolute;right:var(--pad);bottom:calc(205px + env(safe-area-inset-bottom));width:64px;height:64px;object-fit:cover;border-radius:50%;border:1px solid #528578;transform:scaleX(-1);opacity:.75;pointer-events:none}
+.seeing #eye{display:block}.hide #eye{opacity:.02}
+@media(max-height:550px){#eye{bottom:120px;width:46px;height:46px}}
 .bond{display:flex;align-items:center;gap:12px;width:100%;min-height:46px}
 .bond span:first-child{min-width:46px;text-align:left}.bond span:last-child{font-size:12px;color:#b1bfcb;min-width:76px;text-align:right}
 .bond i{flex:1;height:5px;background:#ffffff20;border-radius:4px;overflow:hidden}.bond u{display:block;height:100%}
 </style>
 <main>
 <canvas aria-label="Klangkörper. Durch Antippen einen Impuls setzen."></canvas>
+<video id="eye" muted playsinline autoplay aria-label="Kameravorschau, nur auf diesem Gerät"></video>
 <header><div><h1>Eigenzeit</h1><small>I &nbsp; Resonanzkörper</small></div>
-<nav><button id="guide" aria-label="Anleitung öffnen">?</button><button id="options">Atelier</button><button id="clean" aria-label="Bedienung ausblenden">⛶</button></nav></header><div class="indicators" role="status"><span>Ton aus</span><span>Mikro aus</span><span>Kamera aus</span></div>
+<nav><button id="guide" aria-label="Anleitung öffnen">?</button><button id="options">Atelier</button><button id="clean" aria-label="Bedienung ausblenden">⛶</button></nav></header><div class="indicators" role="status"><button>Ton aus</button><button>Mikro aus</button><button>Kamera aus</button></div>
 <footer>
 <div class="row"><div><small id="cycle">Studie 01</small><div id="phase">Vier Stimmen</div>
 <div id="hint">Beginne mit Klang oder tippe ins Bild.</div></div>
@@ -79,7 +84,7 @@ button{touch-action:manipulation}
 <button id="quiet">Menü</button>
 </main>
 <dialog id="panel"><input type="radio" name="tab" class="tab" aria-label="Klang" id="to-sound" checked><input type="radio" name="tab" class="tab" aria-label="Sinne" id="to-input" ><input type="radio" name="tab" class="tab" aria-label="Archiv" id="to-mem" ><input type="radio" name="tab" class="tab" aria-label="Anleitung" id="to-help" ><div id="top"><button id="close">Schließen</button><h2>Atelier</h2>
-<div class="indicators" role="status"><span>Ton aus</span><span>Mikro aus</span><span>Kamera aus</span></div><nav id="tabs"><label for="to-sound">Klang</label><label for="to-input">Sinne</label><label for="to-mem">Archiv</label><label for="to-help">Anleitung</label></nav></div>
+<div class="indicators" role="status"><button>Ton aus</button><button>Mikro aus</button><button>Kamera aus</button></div><nav id="tabs"><label for="to-sound">Klang</label><label for="to-input">Sinne</label><label for="to-mem">Archiv</label><label for="to-help">Anleitung</label></nav></div>
 <section id="sound">
 <p>Tippe auf einen Namen zum Vorhören. Mit den Reglern mischst du die Stimmen.</p>
 <label>Klangbild <select id="style"><option>Kammermusik</option><option>Nachtglas</option><option>Elektronisch</option><option>Eigene Mischung</option></select></label>
@@ -107,8 +112,9 @@ button{touch-action:manipulation}
 <h3>Eine Bindung lösen</h3>
 <p>Tippe zweimal rasch auf ein Paar oder drücke zweimal Impuls. Vertraute Paare brauchen mehr. Zerbricht die Bindung bei voller Aufmerksamkeit, muss eine Gruppe weichen. Auch ohne Eingriff gerät das Ensemble an seine Grenze.</p>
 <h3>Den Raum einbeziehen</h3>
-<p>Öffne Sinne und aktiviere einen Sensor. Erlaube den Zugriff im Browser. Klatsche oder bewege eine Hand vor der Kamera. Beobachte den Balken und regle die Empfindlichkeit so, dass er bei deiner Geste über die Mitte steigt. Stärke bestimmt die Wirkung.</p>
-<p>Im Zusammenspiel verändern beide Sensoren die Faltung, die Farbe und die Klangschichten. Ein kräftiger Ausschlag spielt sofort eine Stimme an. Wähle Farbwechsel oder Klangschichten, um die Wirkung einzeln zu hören oder zu sehen.</p>
+<p>Tippe oben auf Mikro oder Kamera, oder öffne Sinne. Erlaube den Zugriff im Browser. Klatsche oder bewege eine Hand vor der Kamera. Beobachte den Balken und regle die Empfindlichkeit so, dass er bei deiner Geste über die Mitte steigt. Stärke bestimmt die Wirkung.</p>
+<p>Die Kamera erkennt, wo sich etwas bewegt. Ein Lichtfleck zeigt die Stelle. Deine Hand spielt die nächstgelegene Stimme: oben höher, unten tiefer, schnell dichter. Dazu schwillt ein Luftklang an, der deiner Bewegung folgt. Vertraute Paare antworten gemeinsam.</p>
+<p>Das Mikrofon öffnet den Hall und verdichtet die Klangschichten. Ein kräftiger Ausschlag spielt sofort eine Stimme an. Wähle Farbwechsel oder Klangschichten, um die Wirkung einzeln zu hören oder zu sehen.</p>
 <p>Im Bereich Klang kannst du eine Bewegung festhalten. Überlagerung mischt zusätzliche Stimmen ein. Wandel regelt, wie stark die Farben um ihren Grundton schwanken, und hält bei null den automatischen Wechsel an.</p>
 <p>Impuls stört eine Bindung beim Überschreiten der Mitte. Faltung verändert die Bänder laufend, Tonhöhe verschiebt neu gespielte Töne. Kopfhörer helfen, wenn das Mikrofon auf die eigenen Klänge reagiert. Für Sensoren nutze HTTPS.</p>
 <h3>Nur das Werk</h3>
@@ -116,6 +122,6 @@ button{touch-action:manipulation}
 </section>
 </dialog>
 <script src="glass.js?v=3"></script>
-<script src="app.js?v=5"></script>
+<script src="app.js?v=6"></script>
 </html>
 

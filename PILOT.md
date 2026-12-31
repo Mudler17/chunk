@@ -6,6 +6,6 @@ Drücke Starten und höre etwa eine Minute ohne Eingriff zu. Vier Balken zeigen 
 
 Die App variiert das Tempo eines Paars zweimal. Beim sechsten Puls speichert sie stabile Paare mit Zeitabstand, Vertrautheit und Zeitpunkt im lokalen Browserspeicher (bis zu acht). Vertrautheit wächst mit jeder Wiederkehr, erhöht die Belastbarkeit und sinkt in echter Zeit. Einträge der ersten Fassung werden übernommen. Im Atelier lassen sie sich erneut spielen. Ein neuer Durchlauf behält das Gedächtnis. Die vier Plätze und Schwellenwerte sind künstlerische Regeln.
 
-Die Stimmen entstehen aus einem KI-generierten Glasanschlag, den die App in unterschiedlicher Geschwindigkeit und Stereoposition abspielt. Kamera und Mikrofon sind optional. Helligkeitsänderungen zwischen Bildern und Pegelsprünge lösen Impulse aus. Keine Übertragung oder Aufzeichnung. Pause beendet die aktiven Sensoren.
+Die Stimmen entstehen aus einem KI-generierten Glasanschlag, den die App in unterschiedlicher Geschwindigkeit und Stereoposition abspielt. Kamera und Mikrofon sind optional. Die Kamera bestimmt Ort und Stärke einer Bewegung im Bild: Sie spielt die nächstgelegene Stimme, steuert Tonhöhe und einen Luftklang. Das Mikrofon öffnet Hall und Klangschichten. Keine Übertragung oder Aufzeichnung. Pause beendet die aktiven Sensoren.
 
 Der Pilot arbeitet lokal. Er enthält keine serverseitige Nachbearbeitung und keine geräteübergreifende Speicherung.

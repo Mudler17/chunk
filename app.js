@@ -98,7 +98,7 @@ function evolve(){
 }
 const names=['Klavier','Cello','Koto','Glas','Synth'];
 const presets=[[86,47,45,19,24],[25,24,10,88,54],[0,0,20,20,94]];
-let mix=presets[0].slice(),volume=.7,space=.32,bend=0,fold=0,bus,wet,loading;
+let mix=presets[0].slice(),volume=.7,space=.32,bend=0,fold=0,bus,wet,air,loading;
 function slider(parent,name,value,change,preview){
  const row=document.createElement('label');
  row.className='control';
@@ -119,6 +119,15 @@ function setup(){
  delay.delayTime.value=.41;feedback.gain.value=.38;wet=audio.createGain();wet.gain.value=space;
  bus.connect(delay).connect(feedback).connect(delay);delay.connect(wet).connect(master);
  bus.connect(master).connect(audio.createDynamicsCompressor()).connect(audio.destination);
+ // Luftklang: ein stiller Dauerton, den Bewegung vor der Kamera hörbar macht.
+ const gain=audio.createGain(),filter=audio.createBiquadFilter(),pan=audio.createStereoPanner();
+ gain.gain.value=0;filter.type='lowpass';filter.frequency.value=300;filter.Q.value=3;
+ filter.connect(gain).connect(pan).connect(bus);
+ const tones=[110.12,146.83,220.25].map((f,i)=>{
+  const o=audio.createOscillator();o.type=i?'triangle':'sawtooth';o.frequency.value=f;o.detune.value=(i-1)*7;
+  const g=audio.createGain();g.gain.value=[.3,.5,.35][i];o.connect(g).connect(filter);o.start();return o
+ });
+ air={gain,filter,pan,tones};
 }
 function sound(i,id,x,level,shift=0,delay=0){
  const now=audio.currentTime+delay,pan=audio.createStereoPanner(),gain=audio.createGain();
@@ -137,7 +146,7 @@ function sound(i,id,x,level,shift=0,delay=0){
   s.connect(gain);s.start(now)
  }
 }
-function play(v,late=0){
+function play(v,late=0,lift=0){
  v.pulse=1;
  if(!buffer||muted)return;
  const active=mix.map((n,i)=>n?i:-1).filter(i=>i>=0);
@@ -145,7 +154,7 @@ function play(v,late=0){
  const i=active[[0,1,2,4,3,0,2][v.id]%active.length];
  const pan=v.x/W*2-1;
  const density=Math.min(1,depth*(.34+morph[2]*.6+morph[3]*.9+morph[4]*.34+1.4*layers+burst));
- const transpose=[0,-5,2,5,-2][scene];
+ const transpose=[0,-5,2,5,-2][scene]+lift;
  sound(i,v.id,pan,mix[i]/100*(1-.23*density),transpose,late);
  if(density>.04){
   const second=active[(active.indexOf(i)+1+epoch%3)%active.length];
@@ -261,6 +270,7 @@ resize();window.onresize=resize;
 const stars=Array.from({length:500},()=>[Math.random(),Math.random(),Math.random()]);
 const {cos,sin,PI}=Math;
 const movements=['Schweben','Umlauf','Verflechtung','Blüte','Strömung'];
+const hand={x:.5,y:.5,amount:0,last:-2};let room=0;
 let scene=0,until=10,rotation=0,energy=0,tint=0,layers=0,burst=0,depth=.68,variation=.85,epoch=0;
 const morph=[1,0,0,0,0];
 slider($('#levels'),'Überlagerung',68,v=>depth=v/100);
@@ -325,10 +335,19 @@ function numbers(){
   ctx.fillStyle=colors[v.id];ctx.fillText(v.id+1,v.x,v.y+1)
  }
 }
+// Lichtfleck an der Stelle, an der die Kamera Bewegung sieht
+function light(){
+ if(hand.amount<.02)return;
+ const x=hand.x*W,y=top0+hand.y*(bottom0-top0),r=Math.min(W,H)*(.16+.2*hand.amount);
+ const g=ctx.createRadialGradient(x,y,0,x,y,r);
+ g.addColorStop(0,'rgba(255,240,214,'+(.12+.42*hand.amount)+')');g.addColorStop(1,'rgba(255,240,214,0)');
+ ctx.globalAlpha=1;ctx.fillStyle=g;ctx.fillRect(x-r,y-r,r*2,r*2)
+}
 function draw(dt){
  ctx.globalCompositeOperation='source-over';ctx.fillStyle='rgba(6,9,15,'+(1-.64*morph[4]-.08*energy)+')';ctx.fillRect(0,0,W,H);
  ctx.globalCompositeOperation='lighter';
  for(const [x,y,a] of stars){ctx.fillStyle='rgba(166,198,231,'+a*.46+')';ctx.fillRect(x*W,y*H,a*1.6,a*1.6)}
+ light();
  const tall=W<H*.92,n=groups.length,free0=bottom0-top0,r=Math.min(W*(tall?.158:.105),free0*(tall?.135:.23));
  const mid=(top0+bottom0)/2;
  const grow=1-.17*morph[2]+.06*morph[3]+.06*morph[1]+.1*energy;
@@ -338,8 +357,11 @@ function draw(dt){
   const [free,orbit,braid,bloom,flow]=morph;
   const dx=tall?.172*sin(i*3.5-1+t*.15):.86*(f-.5);
   const dy=tall?.8*(f-.5):.16*sin(4*i+t*.19);
-  const x=W*(.5+free*dx+orbit*.27*cos(a)+braid*.21*sin(2*a+f)+bloom*.25*cos(a)+flow*(tall?.21*sin(a):dx));
-  const y=mid+free0*(free*dy+orbit*.3*sin(a)+braid*.28*cos(a)+bloom*.27*sin(a)+flow*(tall?dy:.24*sin(a)));
+  // Die Körper neigen sich der Bewegung vor der Kamera zu.
+  const lean=.3*hand.amount;
+  let x=W*(.5+free*dx+orbit*.27*cos(a)+braid*.21*sin(2*a+f)+bloom*.25*cos(a)+flow*(tall?.21*sin(a):dx));
+  let y=mid+free0*(free*dy+orbit*.3*sin(a)+braid*.28*cos(a)+bloom*.27*sin(a)+flow*(tall?dy:.24*sin(a)));
+  x+=(hand.x*W-x)*lean;y+=(top0+hand.y*free0-y)*lean;
   const pull=g.x===undefined?1:1-Math.exp(-dt*1.6);
   if(g.x===undefined){g.x=x;g.y=y}
   g.x+=(x-g.x)*pull;g.y+=(y-g.y)*pull;
@@ -372,10 +394,42 @@ function draw(dt){
  });
  numbers()
 }
-let video=document.createElement('video'),analysis,streamV,streamA,lastPixels,prev=0;
+let video=$('#eye'),analysis,streamV,streamA,lastPixels,prev=0;
 video.muted=true;video.playsInline=true;
 const eye=document.createElement('canvas').getContext('2d',{willReadFrequently:true});
 eye.canvas.width=24;eye.canvas.height=16;
+// Wo und wie stark sich etwas bewegt (0 bis 1, seitenverkehrt wie ein Spiegel)
+let noise=2;
+function motion(p){
+ const n=p.length/4,d=new Float32Array(n);let mean=0;
+ for(let i=0;i<n;i++){d[i]=p[i*4+1]-lastPixels[i*4+1];mean+=d[i]/n}
+ // Mittelwert abziehen: Automatische Belichtung soll nicht als Bewegung zählen.
+ for(let i=0;i<n;i++)d[i]=Math.abs(d[i]-mean);
+ noise+=(Math.min(8,[...d].sort((a,b)=>a-b)[n>>1])-noise)*.05;
+ const limit=7+2*noise;let count=0,sum=0,x=0,y=0;
+ for(let i=0;i<n;i++)if(d[i]>limit){count++;sum+=d[i];x+=d[i]*(i%24+.5);y+=d[i]*((i/24|0)+.5)}
+ return count<3?{raw:0}:{raw:count/n*2.6,x:1-x/sum/24,y:y/sum/16}
+}
+// Eine Geste spielt die Stimme, der sie am nächsten ist. Oben klingt höher, unten tiefer.
+const steps=[12,7,5,0,-5,-12];
+function gesture(){
+ const px=hand.x*W,py=top0+hand.y*(bottom0-top0);
+ const near=groups.flatMap(g=>g.voices.map(v=>[g,v,Math.hypot(v.x-px,v.y-py)])).sort((a,b)=>a[2]-b[2])[0];
+ if(!near)return;
+ const [g,v]=near,lift=steps[Math.min(5,Math.floor(hand.y*6))];
+ play(v,0,lift);
+ // Ein vertrautes Paar antwortet gemeinsam.
+ for(const w of g.voices)if(w!==v&&bond(g)>.3)play(w,.26*(1-bond(g)),lift)
+}
+function breathe(){
+ if(!air)return;
+ const now=audio.currentTime,a=hand.amount,root=2**([0,-5,2,5,-2][scene]/12);
+ air.gain.gain.setTargetAtTime(.34*a,now,a>.05?.07:.3);
+ air.filter.frequency.setTargetAtTime(260*2**(4.2*(1-hand.y)*Math.min(1,.4+a)),now,.09);
+ air.pan.pan.setTargetAtTime(Math.max(-1,Math.min(1,hand.x*2-1)),now,.1);
+ air.tones.forEach((o,i)=>o.frequency.setTargetAtTime([110.12,146.83,220.25][i]*root*2**(bend/12),now,.25));
+ wet.gain.setTargetAtTime(Math.min(1,space+.5*room),now,.12)
+}
 const sensors=[false,true].map(cam=>{
  const key=cam?'cam':'mic',title=cam?'Kamera':'Mikrofon',box=document.createElement('div');
  const cfg={sensitivity:64,strength:85,value:0,above:false,last:-2};
@@ -416,8 +470,10 @@ syncStatus();
 function stopSensor(cam){
  const s=cam?streamV:streamA;s?.getTracks().forEach(track=>track.stop());
  if(cam){streamV=null;video.srcObject=null;lastPixels=null}else{streamA=null;analysis=null}
- document.body.classList.toggle('activeSensor',!!(streamV||streamA));
+ document.body.classList.toggle('activeSensor',!!(streamV||streamA));document.body.classList.toggle('seeing',!!streamV);
  if(!streamV&&!streamA)$('#status').textContent='Sensoren aus · keine Aufzeichnung.';
+ if(cam)hand.amount=0;else room=0;
+ breathe();
  sensors[+cam].meter.value=0;sensors[+cam].above=false;
  syncStatus()
 }
@@ -428,22 +484,28 @@ for(const cam of [false,true]){
  b.disabled=true;
  try{
  if(!running)toggle();
- const s=await navigator.mediaDevices.getUserMedia(cam?{video:{width:160,height:120}}:{audio:{echoCancellation:true}});
+ const s=await navigator.mediaDevices.getUserMedia(cam?{video:{width:160,height:120,facingMode:'user'}}:{audio:{echoCancellation:true}});
  if(cam){streamV=s;video.srcObject=s;await video.play()}
  else{streamA=s;analysis=audio.createAnalyser();analysis.fftSize=4096;audio.createMediaStreamSource(s).connect(analysis)}
- document.body.classList.add('activeSensor');
+ document.body.classList.add('activeSensor');document.body.classList.toggle('seeing',!!streamV);
+ if(cam)$('#hint').textContent='Bewege eine Hand vor der Kamera. Oben klingt höher, unten tiefer.';
  $('#status').textContent='Sensor aktiv · lokale Verarbeitung. Pause beendet alle Sensoren.';
 
  if(!running)stopSensor(cam);else s.getTracks()[0].onended=()=>stopSensor(cam)
- }catch{stopSensor(cam);$('#status').textContent='Kein Zugriff. Prüfe HTTPS und die Freigabe im Browser.'}
+ }catch{stopSensor(cam);$('#hint').textContent=$('#status').textContent='Kein Zugriff. Prüfe HTTPS und die Freigabe im Browser.'}
  finally{b.disabled=false;syncStatus()}
  }
 }
 window.onpagehide=()=>{stopSensor(true);stopSensor(false)};
+for(const bar of document.querySelectorAll('.indicators'))
+ [...bar.children].forEach((el,i)=>el.onclick=()=>$(['#mute','#mic','#cam'][i]).click());
 let lastSense=-2;
+let lastTick=0;
 const data=new Uint8Array(4096);
 function sense(){
  if(clock-lastSense<.043)return;lastSense=clock;
+ const step=clock-lastTick;lastTick=clock;
+ let seen=0,heard=0;
  let pitch=0,shape=0,color=0,overlay=0,power=0;
  sensors.forEach((s,i)=>{
  let raw=0;
@@ -459,9 +521,10 @@ function sense(){
  if(i&&streamV&&video.readyState>=2){
  eye.drawImage(video,0,0,24,16);
  const p=eye.getImageData(0,0,24,16).data;
- let delta=0,light=0;
- for(let j=1;j<p.length;j+=4){light+=p[j];if(lastPixels)delta+=Math.abs(p[j]-lastPixels[j])}
- lastPixels=p;raw=s.signal.selectedIndex?light/97920:delta/5500
+ const m=lastPixels?motion(p):{raw:0};
+ if(m.raw){hand.x+=(m.x-hand.x)*.5;hand.y+=(m.y-hand.y)*.5}
+ let light=0;for(let j=1;j<p.length;j+=4)light+=p[j];
+ lastPixels=p;raw=s.signal.selectedIndex?light/97920:m.raw
  }
  const val=s.meter.value=Math.min(1,raw*(s.sensitivity/50)**2);
  const weight=s.strength/100;
@@ -472,24 +535,33 @@ function sense(){
   if(mode===0)impulse(undefined,undefined,weight*1.4);
   if(all||mode===4){
    burst=Math.max(burst,weight);
-   const voices=groups.flatMap(g=>g.voices);
-   play(voices[Math.floor(Math.random()*voices.length)]);
+   if(!i){
+    const voices=groups.flatMap(g=>g.voices);
+    play(voices[Math.floor(Math.random()*voices.length)])
+   }
   }
  }
  if(val>.5)s.above=true;else if(val<.35)s.above=false;
  if(mode===1||all)shape+=amount*(i?1.4:.85);
  if(mode===2)pitch+=amount;
  if(mode===3||all)color+=amount*(i?.65:1);
- if(mode===4||all)overlay+=amount;
+ if(mode===4||all){overlay+=amount;if(i)seen=amount;else heard=amount}
  if(all)power+=amount;
  const active=i?streamV:streamA;
- const effect=all?(i?'Form, Farbe und Klang':'Klang, Farbe und Form'):s.target.value;
+ const effect=all?(i?'Klang, Form und Licht':'Klang, Hall und Form'):s.target.value;
  const info=active?s.signal.value+' → '+effect+' · '+(mode===0?(clock-s.last<.45?'Impuls ausgelöst':'wartet'):Math.round(amount*100)+' %'):'';
  if(s.readout.textContent!==info)s.readout.textContent=info;
  });
  fold+=(shape-fold)*.52;bend=Math.round(pitch*8);
  energy+=(Math.min(1,power)-energy)*.44;
  tint+=(color-tint)*.32;layers+=(overlay-layers)*.45;
+ // Rasch ansprechen, langsam ausklingen
+ hand.amount+=(seen-hand.amount)*(1-Math.exp(-step/(seen>hand.amount?.07:.45)));
+ room+=(heard-room)*(1-Math.exp(-step/.2));
+ if(streamV&&sensors[1].signal.selectedIndex===0&&hand.amount>.14&&seen>.08&&clock-hand.last>.62-.42*hand.amount){
+  hand.last=clock;gesture()
+ }
+ breathe();
 
 }
 reset();

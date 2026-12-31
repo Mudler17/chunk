@@ -61,7 +61,11 @@ button{touch-action:manipulation}
 @media(min-width:850px){main>.indicators,.hide>.indicators{top:calc(38px + env(safe-area-inset-top));left:30%;right:30%}}
 @media(max-width:370px){.indicators{gap:3px;font-size:11px}.indicators span{padding:5px}main header nav button{padding:10px}#tabs label{font-size:13px}}
 @media(max-height:550px){#top{padding:4px 0}#top h2{display:none}#top .indicators{clear:none;padding-block:9px;justify-content:flex-start}#tabs{clear:both;margin:0}main>.indicators{top:64px}}
-#to-sound:checked~#sound{display:block}#to-sound:checked~#top [for=to-sound]{color:#a1f2de;background:#18312e;border-color:#a1f2de}#to-sound:focus-visible~#top [for=to-sound]{outline:2px solid white}#to-input:checked~#input{display:block}#to-input:checked~#top [for=to-input]{color:#a1f2de;background:#18312e;border-color:#a1f2de}#to-input:focus-visible~#top [for=to-input]{outline:2px solid white}#to-mem:checked~#mem{display:block}#to-mem:checked~#top [for=to-mem]{color:#a1f2de;background:#18312e;border-color:#a1f2de}#to-mem:focus-visible~#top [for=to-mem]{outline:2px solid white}#to-help:checked~#help{display:block}#to-help:checked~#top [for=to-help]{color:#a1f2de;background:#18312e;border-color:#a1f2de}#to-help:focus-visible~#top [for=to-help]{outline:2px solid white}</style>
+#to-sound:checked~#sound{display:block}#to-sound:checked~#top [for=to-sound]{color:#a1f2de;background:#18312e;border-color:#a1f2de}#to-sound:focus-visible~#top [for=to-sound]{outline:2px solid white}#to-input:checked~#input{display:block}#to-input:checked~#top [for=to-input]{color:#a1f2de;background:#18312e;border-color:#a1f2de}#to-input:focus-visible~#top [for=to-input]{outline:2px solid white}#to-mem:checked~#mem{display:block}#to-mem:checked~#top [for=to-mem]{color:#a1f2de;background:#18312e;border-color:#a1f2de}#to-mem:focus-visible~#top [for=to-mem]{outline:2px solid white}#to-help:checked~#help{display:block}#to-help:checked~#top [for=to-help]{color:#a1f2de;background:#18312e;border-color:#a1f2de}#to-help:focus-visible~#top [for=to-help]{outline:2px solid white}
+.bond{display:flex;align-items:center;gap:12px;width:100%;min-height:46px}
+.bond span:first-child{min-width:46px;text-align:left}.bond span:last-child{font-size:12px;color:#b1bfcb;min-width:76px;text-align:right}
+.bond i{flex:1;height:5px;background:#ffffff20;border-radius:4px;overflow:hidden}.bond u{display:block;height:100%}
+</style>
 <main>
 <canvas aria-label="Klangkörper. Durch Antippen einen Impuls setzen."></canvas>
 <header><div><h1>Eigenzeit</h1><small>I &nbsp; Resonanzkörper</small></div>
@@ -89,25 +93,29 @@ button{touch-action:manipulation}
 </section>
 <section id="mem">
 <h3>Gedächtnis</h3><div id="history"></div>
-<p>Ein Eintrag nennt die beiden Stimmen und ihren Pulsabstand. Tippe ihn an, um die Bindung in einem neuen Durchlauf zu hören.</p>
+<p>Der Balken zeigt, wie vertraut ein Paar ist. Er wächst mit jeder Wiederkehr und verblasst, wenn das Paar ausbleibt. Tippe einen Eintrag an, um die Bindung in einem neuen Durchlauf zu hören.</p>
 <button id="again">Neuer Durchlauf</button>
+<hr><p>Zum Ausprobieren: Lass das Gedächtnis altern, als wärst du eine Woche nicht da gewesen.</p>
+<button id="age">Eine Woche vergehen lassen</button>
 </section>
 <section id="help">
 <h3>Eine Minute zuhören</h3>
 <p>Schließe das Atelier und drücke Starten. Jedes Möbiusband pulsiert mit seiner Stimme. Die vier Balken zeigen, was die Installation gerade als Einheit behandelt.</p>
 <p>Nach etwa sieben Sekunden teilen sich zwei Stimmen einen Puls. Ihr Balken trägt zwei Farben. Der freie Platz erlaubt eine weitere Stimme. Bleibt ein Paar über zwei Tempoänderungen stabil, speichert der Browser es im Archiv. Bis zu acht Paare bleiben auf diesem Gerät.</p>
+<h3>Vertraut werden</h3>
+<p>Jede Stimme hat eine Nummer und eine feste Farbe. Ein neues Paar schlägt noch nacheinander an. Kehrt es wieder, rücken seine Klänge und Körper zusammen, und es hält mehr Störung aus. Bleibt es tagelang aus, verblasst es.</p>
 <h3>Eine Bindung lösen</h3>
-<p>Tippe zweimal rasch auf ein Paar oder drücke zweimal Impuls. Zerbricht die Bindung bei voller Aufmerksamkeit, muss eine Gruppe weichen. Auch ohne Eingriff gerät das Ensemble an seine Grenze.</p>
+<p>Tippe zweimal rasch auf ein Paar oder drücke zweimal Impuls. Vertraute Paare brauchen mehr. Zerbricht die Bindung bei voller Aufmerksamkeit, muss eine Gruppe weichen. Auch ohne Eingriff gerät das Ensemble an seine Grenze.</p>
 <h3>Den Raum einbeziehen</h3>
 <p>Öffne Sinne und aktiviere einen Sensor. Erlaube den Zugriff im Browser. Klatsche oder bewege eine Hand vor der Kamera. Beobachte den Balken und regle die Empfindlichkeit so, dass er bei deiner Geste über die Mitte steigt. Stärke bestimmt die Wirkung.</p>
 <p>Im Zusammenspiel verändern beide Sensoren die Faltung, die Farbe und die Klangschichten. Ein kräftiger Ausschlag spielt sofort eine Stimme an. Wähle Farbwechsel oder Klangschichten, um die Wirkung einzeln zu hören oder zu sehen.</p>
-<p>Im Bereich Klang kannst du eine Bewegung festhalten. Überlagerung mischt zusätzliche Stimmen ein. Wandel regelt die Farbverschiebung und hält bei null den automatischen Wechsel an.</p>
+<p>Im Bereich Klang kannst du eine Bewegung festhalten. Überlagerung mischt zusätzliche Stimmen ein. Wandel regelt, wie stark die Farben um ihren Grundton schwanken, und hält bei null den automatischen Wechsel an.</p>
 <p>Impuls stört eine Bindung beim Überschreiten der Mitte. Faltung verändert die Bänder laufend, Tonhöhe verschiebt neu gespielte Töne. Kopfhörer helfen, wenn das Mikrofon auf die eigenen Klänge reagiert. Für Sensoren nutze HTTPS.</p>
 <h3>Nur das Werk</h3>
 <p>Mit ⛶ blendest du die Bedienung aus. Menü bringt sie zurück. Die Statuszeile zeigt Ton, Mikrofon und Kamera. Grün bedeutet aktiv. Schließen lässt die Sensoren weiterlaufen. Pause beendet sie.</p>
 </section>
 </dialog>
 <script src="glass.js?v=3"></script>
-<script src="app.js?v=4"></script>
+<script src="app.js?v=5"></script>
 </html>
 

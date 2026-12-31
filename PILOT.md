@@ -4,7 +4,7 @@ Interaktive Browserstudie zu Aufmerksamkeit, Synästhesie und Gedächtnis. In Co
 
 Drücke Starten und höre etwa eine Minute ohne Eingriff zu. Vier Balken zeigen die belegten Plätze. Nach sieben Sekunden koppeln sich zwei Stimmen. Ihr zweifarbiger Balken steht für einen Chunk. Durch zweimaliges Tippen auf ein Paar lässt sich die Bindung stören. Bei Überlastung verschwindet eine weitere Gruppe. Die verbleibenden Stimmen bilden neue Kombinationen.
 
-Die App variiert das Tempo eines Paars zweimal. Beim sechsten Puls speichert sie stabile Paare mit ihrem Zeitabstand im lokalen Browserspeicher (bis zu acht). Im Atelier lassen sie sich erneut spielen. Ein neuer Durchlauf behält das Gedächtnis. Die vier Plätze und Schwellenwerte sind künstlerische Regeln.
+Die App variiert das Tempo eines Paars zweimal. Beim sechsten Puls speichert sie stabile Paare mit Zeitabstand, Vertrautheit und Zeitpunkt im lokalen Browserspeicher (bis zu acht). Vertrautheit wächst mit jeder Wiederkehr, erhöht die Belastbarkeit und sinkt in echter Zeit. Einträge der ersten Fassung werden übernommen. Im Atelier lassen sie sich erneut spielen. Ein neuer Durchlauf behält das Gedächtnis. Die vier Plätze und Schwellenwerte sind künstlerische Regeln.
 
 Die Stimmen entstehen aus einem KI-generierten Glasanschlag, den die App in unterschiedlicher Geschwindigkeit und Stereoposition abspielt. Kamera und Mikrofon sind optional. Helligkeitsänderungen zwischen Bildern und Pegelsprünge lösen Impulse aus. Keine Übertragung oder Aufzeichnung. Pause beendet die aktiven Sensoren.
 

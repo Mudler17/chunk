@@ -1,9 +1,34 @@
 "use strict";
 const $=s=>document.querySelector(s), canvas=$('canvas'), ctx=canvas.getContext('2d');
-const colors=['#73ebdc','#ffad72','#c0abff','#ffe4ac','#9bcaff','#f994a9','#c9ed91'];
-const rates=[.5,.75,1,1.125,1.5,.667,1.333];
-let audio,buffer,master,muted=false,running=false,clock=0,t=0,next=7,cycle=1,groups=[],memory=[],serial=0;
-try{memory=JSON.parse(localStorage.eigenzeit||'[]')}catch{}
+// Jede Stimme behält ihren Grundton. Abstand auf dem Farbkreis rund 50 Grad.
+const baseHues=[170,20,270,68,220,325,120];
+const baseColor=id=>'hsl('+baseHues[id]+' 82% 70%)';
+const colors=baseHues.map((_,i)=>baseColor(i));
+let audio,buffer,master,muted=false,running=false,clock=0,t=0,next=7,cycle=1,groups=[],memory=[];
+// Gedächtnis: strength steigt mit jeder Wiederkehr, seen ist der letzte Zeitpunkt.
+// Vertrautheit sinkt in echter Zeit. Gefestigte Paare verblassen langsamer.
+const DAY=864e5,LIMIT=8;
+const key=ids=>[...ids].sort((a,b)=>a-b).join();
+function familiarity(m){
+ if(!m)return 0;
+ const days=Math.max(0,Date.now()-m.seen)/DAY;
+ return m.strength*2**(-days/(3*(1+4*m.strength)));
+}
+const recall=ids=>memory.find(m=>key(m.ids)===key(ids));
+const bond=g=>g.voices.length>1?familiarity(recall(g.voices.map(v=>v.id))):0;
+const tolerance=g=>1+1.1*bond(g);
+function forget(){memory=memory.filter(m=>familiarity(m)>=.06)}
+function save(){
+ try{localStorage.eigenzeit=JSON.stringify(memory)}catch{$('#status').textContent='Speicherung nur für diese Sitzung möglich.'}
+}
+try{
+ // Einträge der ersten Fassung übernehmen; 1+3 und 3+1 gelten als dasselbe Paar.
+ for(const m of JSON.parse(localStorage.eigenzeit||'[]')){
+  if(!Array.isArray(m.ids)||m.ids.length!==2||!m.ids.every(id=>baseHues[id]!==undefined)||!(m.period>0)||recall(m.ids))continue;
+  memory.push({ids:m.ids,period:m.period,strength:m.strength||.34,seen:m.seen||Date.now()});
+ }
+ forget();
+}catch{memory=[]}
 function voice(id){return {id,x:0,y:0,pulse:0}}
 function group(ids,period=2+Math.random()*1.7){
  return {voices:ids.map(voice),period,beat:clock+Math.random(),born:clock,stress:0,tests:0};
@@ -28,17 +53,19 @@ function report(title,hint){
  $('#counter').textContent='Gedächtnis · '+memory.length;
 }
 function remember(g){
- const ids=g.voices.map(v=>v.id);
- memory=[{ids,period:g.period},...memory.filter(m=>m.ids.join()!=ids.join())].slice(0,8);
- try{localStorage.eigenzeit=JSON.stringify(memory)}catch{$('#status').textContent='Speicherung nur für diese Sitzung möglich.'}
- report('Eingeprägt','Das Paar hat zwei Variationen überstanden.');
+ const ids=g.voices.map(v=>v.id),known=recall(ids),before=familiarity(known);
+ const entry={ids,period:g.period,strength:before+(1-before)*.34,seen:Date.now()};
+ const others=memory.filter(m=>m!==known).sort((a,b)=>familiarity(b)-familiarity(a)).slice(0,LIMIT-1);
+ memory=[entry,...others];save();
+ if(known)report('Vertieft','Das Paar kennt sich. Es hält jetzt mehr aus.');
+ else report('Eingeprägt','Das Paar hat zwei Variationen überstanden.');
 }
 function split(g){
  groups.splice(groups.indexOf(g),1,...g.voices.map(v=>({...group([v.id]),voices:[v]})));
  if(groups.length>4){
-  // Retain the split voices. Release the most stressed remaining group.
+  // Die getrennten Stimmen bleiben. Es weicht die Gruppe mit dem geringsten Halt.
   const others=groups.filter(h=>!g.voices.includes(h.voices[0]));
-  const lost=others.reduce((a,b)=>a.stress>b.stress?a:b);
+  const lost=others.reduce((a,b)=>a.stress-tolerance(a)>b.stress-tolerance(b)?a:b);
   groups.splice(groups.indexOf(lost),1);cycle++;
   report('Zerfall','Vier Plätze bleiben. Überschüssige Stimmen verklingen.');
  }else report('Trennung','Zwei Stimmen gehen eigene Wege.');
@@ -48,21 +75,24 @@ function evolve(){
  const singles=groups.filter(g=>g.voices.length===1);
  if(groups.length<4){
   const used=groups.flatMap(g=>g.voices.map(v=>v.id));
-  const id=rates.findIndex((_,i)=>!used.includes(i));
+  const id=baseHues.findIndex((_,i)=>!used.includes(i));
   groups.push(group([id])); report('Zuwachs','Ein freier Platz nimmt eine neue Stimme auf.');
  }else if(singles.length>=2){
   let a=singles[0], b=singles.slice(1).sort((x,y)=>Math.abs(x.period-a.period)-Math.abs(y.period-a.period))[0];
-  const known=memory.find(m=>m.ids.every(id=>singles.some(g=>g.voices[0].id===id)));
-  if(known&&serial++%2===0)[a,b]=known.ids.map(id=>singles.find(g=>g.voices[0].id===id));
+  // Je vertrauter ein Paar, desto eher findet es wieder zusammen.
+  let known=memory.filter(m=>m.ids.every(id=>singles.some(g=>g.voices[0].id===id))).sort((x,y)=>familiarity(y)-familiarity(x))[0];
+  if(known&&Math.random()>.35+.6*familiarity(known))known=null;
+  if(known)[a,b]=known.ids.map(id=>singles.find(g=>g.voices[0].id===id));
   const pair=group([],a.period*.5+b.period*.5);
   pair.voices=a.voices.concat(b.voices);
   groups=groups.filter(g=>g!==a&&g!==b);groups.unshift(pair);
-  if(known&&known.ids.every(id=>pair.voices.some(v=>v.id===id)))pair.period=known.period;
-  report('Bindung','Zwei Stimmen teilen sich einen Puls und einen Platz.');
+  if(known){pair.period=known.period;report('Wiedererkennen','Zwei vertraute Stimmen finden zueinander.')}
+  else report('Bindung','Zwei Stimmen teilen sich einen Puls und einen Platz.');
  }else{
-  const oldest=groups.reduce((a,b)=>a.born<b.born?a:b);
-  oldest.stress+=1.2;
-  report('Spannung','Die älteste Bindung gerät aus dem Takt.');
+  const weakest=groups.filter(g=>g.voices.length>1).sort((a,b)=>tolerance(a)-tolerance(b)||a.born-b.born)[0];
+  weakest.stress+=1.2;
+  if(weakest.stress>tolerance(weakest))report('Spannung','Die schwächste Bindung gerät aus dem Takt.');
+  else report('Halt','Eine vertraute Bindung hält der Spannung stand.');
  }
  next=clock+6;
 }
@@ -107,7 +137,7 @@ function sound(i,id,x,level,shift=0,delay=0){
   s.connect(gain);s.start(now)
  }
 }
-function play(v){
+function play(v,late=0){
  v.pulse=1;
  if(!buffer||muted)return;
  const active=mix.map((n,i)=>n?i:-1).filter(i=>i>=0);
@@ -116,14 +146,14 @@ function play(v){
  const pan=v.x/W*2-1;
  const density=Math.min(1,depth*(.34+morph[2]*.6+morph[3]*.9+morph[4]*.34+1.4*layers+burst));
  const transpose=[0,-5,2,5,-2][scene];
- sound(i,v.id,pan,mix[i]/100*(1-.23*density),transpose);
+ sound(i,v.id,pan,mix[i]/100*(1-.23*density),transpose,late);
  if(density>.04){
   const second=active[(active.indexOf(i)+1+epoch%3)%active.length];
   const interval=[7,12,5,7,-5][scene];
-  sound(second,v.id,-pan,mix[second]/100*density*.76,transpose+interval,.035+.31*morph[4]);
+  sound(second,v.id,-pan,mix[second]/100*density*.76,transpose+interval,late+.035+.31*morph[4]);
   if(density>.57){
    const third=active[(active.indexOf(i)+2)%active.length];
-   sound(third,v.id,pan*.45,mix[third]/100*(density-.5)*.8,transpose+(scene===3?3:-12),.18)
+   sound(third,v.id,pan*.45,mix[third]/100*(density-.5)*.8,transpose+(scene===3?3:-12),late+.18)
   }
  }
 
@@ -132,12 +162,13 @@ function update(dt){
  clock+=dt;develop(dt);
  for(const g of groups){
   g.stress*=Math.exp(-dt*.11);
-  if(g.stress>1&&g.voices.length>1){split(g);return}
+  if(g.voices.length>1&&g.stress>tolerance(g)){split(g);return}
   if(clock>=g.beat){
-   g.voices.forEach(play);
+   // Ein fremdes Paar schlägt nacheinander an, ein vertrautes wie ein einziger Klang.
+   g.voices.forEach((v,i)=>play(v,i*.26*(1-bond(g))));
    if(g.voices.length===2){
     g.tests++;
-    if(g.tests===3||g.tests===5){g.period*=g.tests===3?.8:1.15;g.stress+=.26}
+    if(g.tests===3||g.tests===5){g.period*=g.tests===3?.8:1.25;g.stress+=.26}
     if(g.tests===6&&g.stress<.8)remember(g);
    }
    g.beat=clock+g.period/(1+.38*morph[2]+.32*energy-.23*morph[3]);
@@ -154,9 +185,15 @@ async function toggle(){
  if(!audio)setup();
  await audio.resume();
  loading??=Promise.all([...samples,glass].map(str=>audio.decodeAudioData(Uint8Array.from(atob(str),c=>c.charCodeAt(0)).buffer)));
- buffer=await loading;
+ buffer=await loading;level(buffer[3],.5);
  if(running)play(groups[0].voices[0])
  }catch{loading=null;muted=true;$('#hint').textContent='Klang konnte nicht gestartet werden.'}
+}
+// Die Glasaufnahme ist rund 30 dB leiser als die übrigen Klänge.
+function level(b,peak){
+ const d=b.getChannelData(0);let top=0;
+ for(const n of d)top=Math.max(top,Math.abs(n));
+ if(top)for(let i=0;i<d.length;i++)d[i]*=peak/top;
 }
 function impulse(x,y,strength=.62){
  if(!running)toggle();
@@ -178,18 +215,25 @@ $('#mute').onclick=()=>{
  if(master){master.gain.cancelScheduledValues(audio.currentTime);master.gain.value=muted?0:volume}
  syncStatus()
 };
-$('#clean').onclick=()=>{$('main').classList.add('hide');if(!running)toggle()};
-$('#quiet').onclick=()=>$('main').classList.remove('hide');
+$('#clean').onclick=()=>{$('main').classList.add('hide');resize();if(!running)toggle()};
+$('#quiet').onclick=()=>{$('main').classList.remove('hide');resize()};
 const panel=$('#panel');
 $('#close').onclick=()=>panel.close();
 $('#again').onclick=()=>{cycle=1;reset();panel.close();if(!running)toggle()};
 function refreshArchive(){
  $('#history').textContent=memory.length?'':'Noch keine Bindung gespeichert.';
- memory.forEach(m=>{
- const b=document.createElement('button');b.textContent=m.ids.map(id=>id+1).join(' + ')+' · '+m.period.toFixed(2)+' s';
+ [...memory].sort((a,b)=>familiarity(b)-familiarity(a)).forEach(m=>{
+ const b=document.createElement('button'),f=Math.round(familiarity(m)*100),days=Math.floor((Date.now()-m.seen)/DAY);
+ b.className='bond';
+ b.innerHTML='<span>'+m.ids.map(id=>'<b style="color:'+baseColor(id)+'">'+(id+1)+'</b>').join(' + ')+'</span><i><u style="width:'+f+'%;background:linear-gradient(90deg,'+m.ids.map(baseColor).join(',')+')"></u></i><span>'+(days<1?'heute':days===1?'gestern':'vor '+days+' Tagen')+'</span>';
+ b.setAttribute('aria-label','Stimmen '+m.ids.map(id=>id+1).join(' und ')+', Vertrautheit '+f+' Prozent');
  b.onclick=()=>{cycle++;reset(m);panel.close();if(!running)toggle()};$('#history').append(b)
  });
 }
+$('#age').onclick=()=>{
+ memory.forEach(m=>m.seen-=7*DAY);forget();save();refreshArchive();
+ $('#counter').textContent='Gedächtnis · '+memory.length
+};
 for(const tab of document.querySelectorAll('.tab'))tab.onchange=()=>{
  panel.scrollTop=0;
  if(tab.id==='to-mem')refreshArchive()
@@ -202,11 +246,16 @@ function openPage(id){
 $('#guide').onclick=()=>openPage('help');
 $('#options').onclick=()=>openPage('sound');
 $('#counter').onclick=()=>openPage('mem');
-let W,H;
+let W,H,top0,bottom0;
 function resize(){
  W=canvas.clientWidth;H=canvas.clientHeight;
  const d=Math.min(devicePixelRatio,1.8);
- canvas.width=W*d;canvas.height=H*d;ctx.setTransform(d,0,0,d,0,0)
+ canvas.width=W*d;canvas.height=H*d;ctx.setTransform(d,0,0,d,0,0);
+ // Freie Fläche zwischen Kopf- und Fußzeile
+ const hidden=$('main').classList.contains('hide');
+ top0=hidden?0:Math.max($('header').getBoundingClientRect().bottom,$('main>.indicators').getBoundingClientRect().bottom);
+ bottom0=hidden?H:$('footer').getBoundingClientRect().top;
+ if(bottom0-top0<200){top0=0;bottom0=H}
 }
 resize();window.onresize=resize;
 const stars=Array.from({length:500},()=>[Math.random(),Math.random(),Math.random()]);
@@ -214,7 +263,6 @@ const {cos,sin,PI}=Math;
 const movements=['Schweben','Umlauf','Verflechtung','Blüte','Strömung'];
 let scene=0,until=10,rotation=0,energy=0,tint=0,layers=0,burst=0,depth=.68,variation=.85,epoch=0;
 const morph=[1,0,0,0,0];
-const baseHues=[170,25,255,42,212,345,82];
 slider($('#levels'),'Überlagerung',68,v=>depth=v/100);
 slider($('#levels'),'Wandel',85,v=>variation=v/100);
 function changeScene(id){
@@ -229,8 +277,9 @@ function develop(dt){
  morph.forEach((v,i)=>morph[i]=v+((i===scene?1:0)-v)*k);
  burst*=Math.exp(-dt*1.35);
  rotation+=dt*(.24+energy*.8+burst*.62);
- const shift=variation*(clock*2.7+95*morph[2]+180*morph[3]+45*morph[4])+tint*175+burst*80;
- colors.forEach((_,i)=>colors[i]='hsl('+((baseHues[i]+shift+variation*24*sin(rotation+i))%360)+' 87% 72%)');
+ // Farbe schwankt nur um den Grundton. Sensoren und Impulse hellen auf.
+ const glow=Math.min(1,tint+burst*.6);
+ colors.forEach((_,i)=>colors[i]='hsl('+(baseHues[i]+variation*11*sin(rotation*.7+i*2)+tint*9*sin(rotation*3+i))+' '+(78+16*glow)+'% '+(66+4*variation*sin(rotation+i*1.7)+14*glow)+'%)');
  [...$('#slots').children].forEach((el,i)=>{
   const c=groups[i]?.voices.map(v=>colors[v.id]);
   if(c)el.style.background=c.length===1?c[0]:'linear-gradient(90deg,'+c.join(',')+')'
@@ -265,34 +314,63 @@ function body(v,r,angle){
   for(const p of points)ctx.lineTo(p[0]+w*p[2],p[1]+w*p[3]);
   ctx.stroke()
  }
- ctx.restore()
+ ctx.restore();
+}
+// Nummern liegen über allem, damit sie auch auf hellen Bändern lesbar sind.
+function numbers(){
+ ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;
+ ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='14px Georgia';
+ for(const g of groups)for(const v of g.voices){
+  ctx.fillStyle='#070b12d8';ctx.beginPath();ctx.arc(v.x,v.y,11,0,PI*2);ctx.fill();
+  ctx.fillStyle=colors[v.id];ctx.fillText(v.id+1,v.x,v.y+1)
+ }
 }
 function draw(dt){
  ctx.globalCompositeOperation='source-over';ctx.fillStyle='rgba(6,9,15,'+(1-.64*morph[4]-.08*energy)+')';ctx.fillRect(0,0,W,H);
  ctx.globalCompositeOperation='lighter';
  for(const [x,y,a] of stars){ctx.fillStyle='rgba(166,198,231,'+a*.46+')';ctx.fillRect(x*W,y*H,a*1.6,a*1.6)}
- const tall=W<H*.92,n=groups.length,r=Math.min(W*(tall?.162:.119),H*(tall?.09:.17));
+ const tall=W<H*.92,n=groups.length,free0=bottom0-top0,r=Math.min(W*(tall?.158:.105),free0*(tall?.135:.23));
+ const mid=(top0+bottom0)/2;
+ const grow=1-.17*morph[2]+.06*morph[3]+.06*morph[1]+.1*energy;
  groups.forEach((g,i)=>{
   const f=(i+.5)/n;
   const a=rotation+2*PI*f;
   const [free,orbit,braid,bloom,flow]=morph;
   const dx=tall?.172*sin(i*3.5-1+t*.15):.86*(f-.5);
-  const dy=tall?.58*(f-.5):.103*sin(4*i+t*.19);
-  const x=W*(.5+free*dx+orbit*.27*cos(a)+braid*.21*sin(2*a+f)+bloom*.095*cos(a)+flow*(tall?.21*sin(a):dx));
-  const y=H*(.45+free*dy+orbit*.19*sin(a)+braid*.13*cos(a)+bloom*.065*sin(a)+flow*(tall?dy:.19*sin(a)));
-  const pair=g.voices.length===2;
+  const dy=tall?.8*(f-.5):.16*sin(4*i+t*.19);
+  const x=W*(.5+free*dx+orbit*.27*cos(a)+braid*.21*sin(2*a+f)+bloom*.25*cos(a)+flow*(tall?.21*sin(a):dx));
+  const y=mid+free0*(free*dy+orbit*.3*sin(a)+braid*.28*cos(a)+bloom*.27*sin(a)+flow*(tall?dy:.24*sin(a)));
+  const pull=g.x===undefined?1:1-Math.exp(-dt*1.6);
+  if(g.x===undefined){g.x=x;g.y=y}
+  g.x+=(x-g.x)*pull;g.y+=(y-g.y)*pull;
+  g.size=r*(grow+.25*morph[2])*(g.voices.length===2?1.42-.2*bond(g):1.2);
+ });
+ // Gruppen halten Abstand, damit jede Einheit lesbar bleibt.
+ for(let n=0;n<6;n++){
+  for(let i=0;i<groups.length;i++)for(let j=i+1;j<groups.length;j++){
+   const a=groups[i],b=groups[j],dx=b.x-a.x||.1,dy=b.y-a.y||.1,d=Math.hypot(dx,dy),gap=a.size+b.size-d;
+   if(gap>0){const k=gap/d*.25;a.x-=dx*k;a.y-=dy*k;b.x+=dx*k;b.y+=dy*k}
+  }
+  for(const g of groups){
+   g.x=Math.max(g.size*.92,Math.min(W-g.size*.92,g.x));
+   g.y=Math.max(top0+g.size*.92,Math.min(bottom0-g.size*.92,g.y))
+  }
+ }
+ groups.forEach((g,i)=>{
+  const {x,y}=g,pair=g.voices.length===2,close=bond(g);
   for(const [j,v] of g.voices.entries()){
-   const a=t*.47+i+PI*j,offset=pair?r*(.47+g.stress*.56):0;
+   const a=t*.47+i+PI*j,offset=pair?r*(.66-.24*close+Math.min(1,g.stress/tolerance(g))*.3):0;
    const tx=x+offset*cos(a)+r*.14*sin(t*.4+i),ty=y+offset*sin(a)+r*.12*cos(t*.32+i);
    const ease=v.x?1-Math.exp(-dt*2):1;
    v.x+=(tx-v.x)*ease;v.y+=(ty-v.y)*ease;
    v.pulse*=Math.exp(-dt*2.7)
   }
   if(pair){
-   const [a,b]=g.voices;ctx.strokeStyle='#eeeedd66';ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke()
+   const [a,b]=g.voices;ctx.globalAlpha=1;ctx.strokeStyle='rgba(238,238,221,'+(.3+.4*close)+')';ctx.lineWidth=1+3.5*close;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke()
   }
-  for(const v of g.voices)body(v,r*(1+.25*bloom+.18*orbit+.25*energy)*(pair?.71:1)*(1+.12*v.pulse+.06*sin(t+v.id)),v.id*1.6-.6+g.stress*sin(t*4+v.id))
- })
+  for(const v of g.voices)body(v,r*grow*(pair?.71:1)*(1+.12*v.pulse+.05*sin(t+v.id)),v.id*1.6-.6+g.stress*sin(t*4+v.id))
+ });
+ numbers()
 }
 let video=document.createElement('video'),analysis,streamV,streamA,lastPixels,prev=0;
 video.muted=true;video.playsInline=true;
